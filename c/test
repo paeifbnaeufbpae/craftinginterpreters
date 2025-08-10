@@ -5,4 +5,4 @@ if [ -z "$1" ]; then
 fi
 
 cd ../book || exit
-dart tool/bin/test.dart "$1" -i ../c_lox/main.out
+dart tool/bin/test.dart "$1" -i ../c/main.out
