@@ -4,6 +4,6 @@ function fib(n) {
 }
 
 const before = performance.now();
-console.log(fib(40));
+console.log(fib(35));
 const after = performance.now();
 console.log((after - before) / 1000);

@@ -73,7 +73,7 @@ static int jumpInstruction(
   return offset + 3;
 }
 
-// returns the offset of the *next* instruction
+// returns the offset of the next instruction
 int disassembleInstruction(
   Chunk *chunk,
   int offset
@@ -116,10 +116,11 @@ int disassembleInstruction(
     case OP_JUMP: return jumpInstruction("OP_JUMP", 1, chunk, offset);
     case OP_JUMP_IF_FALSE: return jumpInstruction("OP_JUMP_IF_FALSE", 1, chunk, offset);
     case OP_LOOP: return jumpInstruction("OP_LOOP", -1, chunk, offset);
+    case OP_CALL: return byteInstruction("OP_CALL", chunk, offset);
     case OP_RETURN: return simpleInstruction("OP_RETURN", offset);
 
     default:
-      printf("unknown opcode %d\n", instruction);
+      printf("Unknown opcode %d.\n", instruction);
       return offset + 1;
   }
 }

@@ -256,5 +256,5 @@ Token scanToken() {
     case '"': return string();
   }
 
-  return errorToken("unexpected character");
+  return errorToken("Unexpected character.");
 }

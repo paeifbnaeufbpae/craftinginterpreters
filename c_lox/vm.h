@@ -1,18 +1,29 @@
 #ifndef clox_vm_h
 #define clox_vm_h
 
+#include "object.h"
 #include "chunk.h"
 #include "table.h"
 #include "value.h"
 
-#define STACK_MAX 256
+#define FRAMES_MAX 64
+#define STACK_MAX (FRAMES_MAX * UINT8_COUNT)
+
+// represents a single ongoing function call
+typedef struct {
+  // the function being called
+  ObjFunction *function;
+
+  // our instruction pointer
+  uint8_t *ip;
+
+  // points into the vm's value stack (the first slot we can use)
+  Value *slots;
+} CallFrame;
 
 typedef struct {
-  Chunk *chunk;
-
-  // instruction pointer
-  // points to the *next* instruction, not the current one
-  uint8_t *ip;
+  CallFrame frames[FRAMES_MAX];
+  int frameCount;
 
   // the value stack
   Value stack[STACK_MAX];
