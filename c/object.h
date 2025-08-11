@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "chunk.h"
+#include "table.h"
 #include "value.h"
 
 // assume a value is an object and get its type
@@ -11,11 +12,17 @@
 // is the value a string object?
 #define IS_STRING(value) isObjType(value, OBJ_STRING)
 
+// is the value a class object?
+#define IS_CLASS(value) isObjType(value, OBJ_CLASS)
+
 // is the value a closure object?
 #define IS_CLOSURE(value) isObjType(value, OBJ_CLOSURE)
 
 // is the value a function object?
 #define IS_FUNCTION(value) isObjType(value, OBJ_FUNCTION)
+
+// is the value an instance object?
+#define IS_INSTANCE(value) isObjType(value, OBJ_INSTANCE)
 
 // is the value a native function object?
 #define IS_NATIVE(value) isObjType(value, OBJ_NATIVE)
@@ -23,11 +30,17 @@
 // assume a value is a string object
 #define AS_STRING(value) ((ObjString *)AS_OBJ(value))
 
+// assume a value is a class object
+#define AS_CLASS(value) ((ObjClass *)AS_OBJ(value))
+
 // assume a value is a closure object
 #define AS_CLOSURE(value) ((ObjClosure *)AS_OBJ(value))
 
 // assume a value is a function object
 #define AS_FUNCTION(value) ((ObjFunction *)AS_OBJ(value))
+
+// assume a value is an instance object
+#define AS_INSTANCE(value) ((ObjInstance *)AS_OBJ(value))
 
 // assume a value is a native function object
 #define AS_NATIVE(value) (((ObjNative *)AS_OBJ(value))->function)
@@ -36,8 +49,10 @@
 #define AS_CSTRING(value) (((ObjString *)AS_OBJ(value))->chars)
 
 typedef enum {
+  OBJ_CLASS,
   OBJ_CLOSURE,
   OBJ_FUNCTION,
+  OBJ_INSTANCE,
   OBJ_NATIVE,
   OBJ_STRING,
   OBJ_UPVALUE,
@@ -109,9 +124,24 @@ typedef struct {
   int upvalueCount; // gc might need to know this after our ObjFunction has already been freed, so we store it too
 } ObjClosure;
 
+typedef struct {
+  Obj obj;
+  ObjString *name;
+} ObjClass;
+
+typedef struct {
+  Obj obj;
+  ObjClass *klass;
+  Table fields;
+} ObjInstance;
+
+ObjClass *newClass(ObjString *name);
+
 ObjClosure *newClosure(ObjFunction *function);
 
 ObjFunction *newFunction();
+
+ObjInstance *newInstance(ObjClass *klass);
 
 ObjNative *newNative(NativeFn function);
 
