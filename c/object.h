@@ -46,6 +46,8 @@ typedef enum {
 struct Obj {
   ObjType type;
 
+  bool isMarked;
+
   // intrusive linked list
   struct Obj *next;
 };

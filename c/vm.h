@@ -37,8 +37,16 @@ typedef struct {
 
   ObjUpvalue *openUpvalues;
 
+  size_t bytesAllocated;
+  size_t nextGC; // threshold
+
   // intrusive linked list of objects
   Obj *objects;
+
+  // gc
+  int grayCount;
+  int grayCapacity;
+  Obj **grayStack;
 } VM;
 
 typedef enum {
