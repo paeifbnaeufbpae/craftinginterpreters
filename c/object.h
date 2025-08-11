@@ -11,6 +11,9 @@
 // is the value a string object?
 #define IS_STRING(value) isObjType(value, OBJ_STRING)
 
+// is the value a closure object?
+#define IS_CLOSURE(value) isObjType(value, OBJ_CLOSURE)
+
 // is the value a function object?
 #define IS_FUNCTION(value) isObjType(value, OBJ_FUNCTION)
 
@@ -19,6 +22,9 @@
 
 // assume a value is a string object
 #define AS_STRING(value) ((ObjString *)AS_OBJ(value))
+
+// assume a value is a closure object
+#define AS_CLOSURE(value) ((ObjClosure *)AS_OBJ(value))
 
 // assume a value is a function object
 #define AS_FUNCTION(value) ((ObjFunction *)AS_OBJ(value))
@@ -30,15 +36,17 @@
 #define AS_CSTRING(value) (((ObjString *)AS_OBJ(value))->chars)
 
 typedef enum {
+  OBJ_CLOSURE,
   OBJ_FUNCTION,
   OBJ_NATIVE,
   OBJ_STRING,
+  OBJ_UPVALUE,
 } ObjType;
 
 struct Obj {
   ObjType type;
 
-  // next in line in the list of objects that the vm stores
+  // intrusive linked list
   struct Obj *next;
 };
 
@@ -46,6 +54,8 @@ typedef struct {
   Obj obj;
 
   int arity;
+
+  int upvalueCount;
 
   // we own this chunk
   Chunk chunk;
@@ -74,12 +84,39 @@ struct ObjString {
   uint32_t hash;
 };
 
+typedef struct ObjUpvalue {
+  Obj obj;
+
+  // we don't own this
+  Value *location;
+
+  // the value we are closing over
+  Value closed;
+
+  // intrusive linked list
+  struct ObjUpvalue *next;
+} ObjUpvalue;
+
+typedef struct {
+  Obj obj;
+
+  // we do not own this
+  ObjFunction *function;
+
+  ObjUpvalue **upvalues;
+  int upvalueCount; // gc might need to know this after our ObjFunction has already been freed, so we store it too
+} ObjClosure;
+
+ObjClosure *newClosure(ObjFunction *function);
+
 ObjFunction *newFunction();
 
 ObjNative *newNative(NativeFn function);
 
 ObjString *takeString(char *chars, int length);
 ObjString *copyString(const char *chars, int length);
+
+ObjUpvalue *newUpvalue(Value *slot);
 
 void printObject(Value value);
 

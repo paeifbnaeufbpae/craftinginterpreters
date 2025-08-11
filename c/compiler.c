@@ -45,7 +45,15 @@ typedef struct {
 typedef struct {
   Token name;
   int depth;
+
+  // true if captured (closed over) by any later nested function declarations
+  bool isCaptured;
 } Local;
+
+typedef struct {
+  uint8_t index;
+  bool isLocal;
+} Upvalue;
 
 typedef enum {
   TYPE_FUNCTION,
@@ -63,10 +71,13 @@ typedef struct Compiler {
   FunctionType type;
 
   // all locals that are in scope (source order)
+  // mirrors the stack slot indexes or something like that
   Local locals[UINT8_COUNT];
 
   // how many locals are currently in use
   int localCount;
+
+  Upvalue upvalues[UINT8_COUNT];
 
   // number of blocks we are currently surrounded by
   int scopeDepth;
@@ -249,6 +260,7 @@ static void initCompiler(
 
   Local *local = &current->locals[current->localCount++];
   local->depth = 0;
+  local->isCaptured = false;
   local->name.start = ""; // it can't be referred to in user code this way
   local->name.length = 0;
 }
@@ -288,7 +300,12 @@ static void endScope() {
     current->localCount > 0 &&
     current->locals[current->localCount - 1].depth > current->scopeDepth
   ) {
-    emitByte(OP_POP);
+    if (current->locals[current->localCount - 1].isCaptured) {
+      emitByte(OP_CLOSE_UPVALUE);
+    } else {
+      emitByte(OP_POP);
+    }
+
     current->localCount--; 
   }
 }
@@ -348,6 +365,78 @@ static int resolveLocal(
   return -1;
 }
 
+static int addUpvalue(
+  Compiler *compiler,
+  uint8_t index,
+  bool isLocal
+) {
+  int upvalueCount = compiler->function->upvalueCount;
+
+  // do we already have an upvalue that closes over the same variable?
+  for (
+    int i = 0;
+    i < upvalueCount;
+    i++
+  ) {
+    Upvalue *upvalue = &compiler->upvalues[i];
+
+    if (
+      upvalue->index == index &&
+      upvalue->isLocal == isLocal
+    ) {
+      return i;
+    }
+  }
+
+  if (upvalueCount == UINT8_COUNT) {
+    error("Too many closure variables in function.");
+    return 0;
+  }
+
+  compiler->upvalues[upvalueCount].isLocal = isLocal;
+  compiler->upvalues[upvalueCount].index = index;
+
+  return compiler->function->upvalueCount++;
+}
+
+static int resolveUpvalue(
+  Compiler *compiler,
+  Token *name
+) {
+  if (compiler->enclosing == NULL) return -1;
+
+  int local = resolveLocal(
+    compiler->enclosing,
+    name
+  );
+
+  if (local != -1) {
+    // if we end up creating an upvalue for a local variable, mark it as captured
+    compiler->enclosing->locals[local].isCaptured = true;
+    
+    return addUpvalue(
+      compiler,
+      (uint8_t)local,
+      true
+    );
+  }
+
+  int upvalue = resolveUpvalue(
+    compiler->enclosing,
+    name
+  );
+
+  if (upvalue != -1) {
+    return addUpvalue(
+      compiler,
+      (uint8_t)upvalue,
+      false
+    );
+  }
+  
+  return -1;
+}
+
 static void addLocal(Token name) {
 
   if (current->localCount == UINT8_COUNT) {
@@ -359,6 +448,7 @@ static void addLocal(Token name) {
 
   local->name = name;
   local->depth = -1;
+  local->isCaptured = false;
 }
 
 static void declareVariable() {
@@ -535,6 +625,9 @@ static void namedVariable(
   if (arg != -1) {
     getOp = OP_GET_LOCAL;
     setOp = OP_SET_LOCAL;
+  } else if ((arg = resolveUpvalue(current, &name)) != -1) {
+    getOp = OP_GET_UPVALUE;
+    setOp = OP_SET_UPVALUE;
   } else {
     arg = identifierConstant(&name);
 
@@ -703,9 +796,23 @@ static void function(
   ObjFunction *function = endCompiler();
   
   emitBytes(
-    OP_CONSTANT,
+    OP_CLOSURE,
     makeConstant(OBJ_VAL(function))
   );
+
+  for (
+    int i = 0;
+    i < function->upvalueCount;
+    i++
+  ) {
+    emitByte(
+      compiler.upvalues[i].isLocal
+        ? 1
+        : 0
+    );
+
+    emitByte(compiler.upvalues[i].index);
+  }
 }
 
 static void funDeclaration() {

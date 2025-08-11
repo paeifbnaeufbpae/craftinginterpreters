@@ -12,7 +12,7 @@
 // represents a single ongoing function call
 typedef struct {
   // the function being called
-  ObjFunction *function;
+  ObjClosure *closure;
 
   // our instruction pointer
   uint8_t *ip;
@@ -35,7 +35,9 @@ typedef struct {
   // interned strings (hash set)
   Table strings;
 
-  // linked list of objects
+  ObjUpvalue *openUpvalues;
+
+  // intrusive linked list of objects
   Obj *objects;
 } VM;
 
