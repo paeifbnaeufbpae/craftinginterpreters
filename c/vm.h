@@ -35,6 +35,8 @@ typedef struct {
   // interned strings (hash set)
   Table strings;
 
+  ObjString *initString; // literally the string "init"
+
   ObjUpvalue *openUpvalues;
 
   size_t bytesAllocated;

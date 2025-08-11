@@ -12,6 +12,9 @@
 // is the value a string object?
 #define IS_STRING(value) isObjType(value, OBJ_STRING)
 
+// is the value a bound method object?
+#define IS_BOUND_METHOD(value) isObjType(value, OBJ_BOUND_METHOD)
+
 // is the value a class object?
 #define IS_CLASS(value) isObjType(value, OBJ_CLASS)
 
@@ -29,6 +32,9 @@
 
 // assume a value is a string object
 #define AS_STRING(value) ((ObjString *)AS_OBJ(value))
+
+// assume a value is a bound method object
+#define AS_BOUND_METHOD(value) ((ObjBoundMethod *)AS_OBJ(value))
 
 // assume a value is a class object
 #define AS_CLASS(value) ((ObjClass *)AS_OBJ(value))
@@ -49,6 +55,7 @@
 #define AS_CSTRING(value) (((ObjString *)AS_OBJ(value))->chars)
 
 typedef enum {
+  OBJ_BOUND_METHOD,
   OBJ_CLASS,
   OBJ_CLOSURE,
   OBJ_FUNCTION,
@@ -127,6 +134,7 @@ typedef struct {
 typedef struct {
   Obj obj;
   ObjString *name;
+  Table methods;
 } ObjClass;
 
 typedef struct {
@@ -134,6 +142,14 @@ typedef struct {
   ObjClass *klass;
   Table fields;
 } ObjInstance;
+
+typedef struct {
+  Obj obj;
+  Value receiver;
+  ObjClosure *method;
+} ObjBoundMethod;
+
+ObjBoundMethod *newBoundMethod(Value receiver, ObjClosure *method);
 
 ObjClass *newClass(ObjString *name);
 
