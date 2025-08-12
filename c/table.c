@@ -29,7 +29,8 @@ static Entry *findEntry(
   int capacity,
   ObjString *key
 ) {
-  uint32_t index = key->hash % capacity;
+  // `a & (b - 1)` is faster than `a % b` and can be used when b is a power of 2
+  uint32_t index = key->hash & (capacity - 1);
 
   // the first tombstone we encountered, if any
   Entry *tombstone = NULL;
@@ -67,7 +68,8 @@ static Entry *findEntry(
     }
 
     // not found, look at the next one (and wrap around if necessary)
-    index = (index + 1) % capacity;
+    // see comment at the start of this function for explanation
+    index = (index + 1) & (capacity - 1);
   }
 }
 
@@ -228,7 +230,7 @@ ObjString *tableFindString(
 ) {
   if (table->count == 0) return NULL;
 
-  uint32_t index = hash % table->capacity;
+  uint32_t index = hash & (table->capacity - 1);
 
   for (;;) {
     Entry *entry = &table->entries[index];
@@ -250,7 +252,7 @@ ObjString *tableFindString(
     }
 
     // not found, look at the next one (and wrap around if necessary)
-    index = (index + 1) % table->capacity;
+    index = (index + 1) & (table->capacity - 1);
   }
 }
 
